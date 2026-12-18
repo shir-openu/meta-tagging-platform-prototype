@@ -1,90 +1,49 @@
 # Meta-Tagging Platform (prototype)
 
-> A verbatim-grounded tag layer for academic literature. Rival definitions of a concept are
-> scored against cases taken from what papers actually assert, every case anchored to an
-> exact sentence in a paper. The corpus is a parameter the reader chooses, and the score
-> changes with it - that is the finding, not a caveat.
+> Shir Sivroni, The Open University of Israel. Compare definitions with cases drawn from academic papers. Predictions and source labels are separate. Scores depend on the selected papers, the coding run and the cases each definition answers.
 
-Built by Shir Sivroni, The Open University of Israel.
+[Platform guide and executable checks](https://github.com/shir-openu/meta-tagging-platform-prototype/blob/main/README.md)
+[Data snapshot, 6 October 2026](https://github.com/shir-openu/meta-tagging-platform-prototype/tree/bec3cf3676f9138dfa755f86975f0bf3ea4231c5/data)
 
-## Read the data directly
+## Data locations
 
-You do not need to run JavaScript. Everything the site displays is recomputed in the
-browser from these files, and they are served with `access-control-allow-origin: *`.
+Use https://shir-openu.github.io/meta-tagging-platform-prototype/data/ as the base URL.
+Each board directory contains papers.json, cases.json, definitions.json, verdicts.json and manifest.json.
+Art and game also provide cases.jsonl and definitions.jsonl.
 
-- [manifest.json](https://shir-openu.github.io/meta-tagging-platform-prototype/data/manifest.json): every file, every field, and its type. Start here.
-- [papers.json](https://shir-openu.github.io/meta-tagging-platform-prototype/data/papers.json): the papers a corpus can be assembled from.
-- [cases.json](https://shir-openu.github.io/meta-tagging-platform-prototype/data/cases.json): every case, with the verbatim quote it was read from and a P/N/U label.
-- [definitions.json](https://shir-openu.github.io/meta-tagging-platform-prototype/data/definitions.json): the rival definitions, their gate verdicts and their published scores.
-- [verdicts.json](https://shir-openu.github.io/meta-tagging-platform-prototype/data/verdicts.json): definition id to one character per case - '1' admits, '0' rejects, '-' not judged.
-- [criteria.json](https://shir-openu.github.io/meta-tagging-platform-prototype/data/criteria.json): 14 candidate criteria for defining art, each with what it excludes. An OFFER, not a definition, and deliberately not scored - see below.
+| Board | Directory relative to base | Papers with score contributions / sources | Eligible cases / total | Rows including controls | Calibration verdict key |
+| --- | --- | --- | --- | --- | --- |
+| art | ./ | 29 / 60 | 355 / 702 | 13 | circular |
+| game | game/ | 10 / 10 | 48 / 53 | 15 | label-copy |
+| consciousness | consciousness/ | 6 / 7 | 12 / 15 | 10 | label_copy |
 
-There is no separate endpoint for machines, and there will not be one: a parallel AI surface
-drifts out of sync within weeks and then serves wrong numbers, which is worse than serving
-none. The same files are offered as JSON Lines, written in the same build from the same
-objects, for readers that prefer one self-contained record per line:
+[Art cases](https://shir-openu.github.io/meta-tagging-platform-prototype/data/cases.json)
+[Game cases](https://shir-openu.github.io/meta-tagging-platform-prototype/data/game/cases.json)
+[Consciousness cases](https://shir-openu.github.io/meta-tagging-platform-prototype/data/consciousness/cases.json)
 
-- [cases.jsonl](https://shir-openu.github.io/meta-tagging-platform-prototype/data/cases.jsonl)
-- [definitions.jsonl](https://shir-openu.github.io/meta-tagging-platform-prototype/data/definitions.jsonl)
+## Scope
 
-## How to reproduce any number
+- term_corpus.json contains 32,051 keys over 1,698 papers after 16 of 1,714 source records were withheld.
+- paper_index.json contains 1,754 records. The picker adds any board papers missing from this index. A selected paper without eligible verdicts contributes nothing to existing scores.
+- concepts.json has 22,920 entries. Only the three ready concepts above have benchmark data. The merged vocabulary has 30,497 active normalized keys according to sense_index_report.json. Several labels can share a key.
+- Evidence, attested-use coverage, the 14 suggested art criteria and optional WordNet entries do not by themselves support benchmark MCC.
 
-Choose a set of paper ids. Take every case from those papers whose status is P or N. For a
-definition, compare its verdict character with the status ('1' against 'P' is a true
-positive). Then
+## Reproduction
+
+1. Select case records by paper ID. Retain only source labels P (positive) and N (negative). Exclude U (undecided).
+2. Read verdicts[definition_id][case.i]. Count 1 as positive and 0 as negative. Skip every dash, including missing judgments and abstentions. Never convert a dash to 0.
+3. Count TP, FP, FN and TN on the remaining pairs. Report the denominator for each definition.
 
     MCC = (TP*TN - FP*FN) / sqrt((TP+FP)(TP+FN)(TN+FP)(TN+FN))
 
-The definition with id `circular` is a deliberate control: it copies the answer, so it must
-score near +1.000 on any corpus. If it does not, the coding contradicts itself for that
-corpus and no other number from it may be used.
+A zero denominator leaves MCC undefined. Do not interpret a ranking if the control is missing, undefined or below 0.90. Full-board controls give +0.983 for art and +1.000 for game and consciousness. A passing control alone does not show that the corpus distinguishes definitions.
 
-## What you should not conclude
+Use the exported arrays for current counts. Some manifest descriptions refer to older builds. For consciousness, derive the paper count from papers.json (n_scored > 0) and use the underscored label_copy key found in both definitions and verdicts, even though the registry says label-copy. One source contributes a definition without cases.
 
-Single coder, so two-independent-coder reliability is not met and is not claimed. Confidence
-intervals overlap at the top, so ranks are not separable. Scores are comparable only within
-one run: instruction wording alone moves MCC by about 0.12 for an identical definition. The
-corpus tilts contemporary, by choice.
+The Python command `python reference_scorer.py data` checks art. The score() function works across the three boards. Art and game store metrics inside published. Consciousness stores score and the four cell counts at the top level, uses published as a Boolean, and includes undecided cases in its stored skipped count. For eligible-case skips, use only P/N cases with no binary answer on contributing papers.
 
-## The criteria are an offer, and are not scored
+## Interpretation and reuse
 
-`criteria.json` holds 14 candidate criteria for defining art, each with the cases it would
-exclude. They are offered so a reader can keep the ones they accept, drop the ones they do
-not, and add their own — a reader may decide one of the conditions is unnecessary and their
-corpus may back them up. The interface composes the wording of whatever they keep. It does
-NOT score it, and neither should you present a score for one: scoring means judging all 355
-cases in the same run as the thirteen definitions, and a number from a separate run is not
-comparable with anything on this site.
+The case labels come from one coder. Compare only matched cases within one run. Instruction wording affects results. The sample favors contemporary work. The leading art intervals overlap. The art manifest describes 95% percentile intervals from 2,000 paper-clustered bootstrap resamples. The reference scorer checks point estimates only. Seven art papers with empty URLs contribute 98 of 355 scored cases, limiting independent verification. Small boards and unequal coverage can produce ties, including seven of nine non-control consciousness definitions with no errors on the cases answered.
 
-## Rights, and who a definition belongs to
-
-The tag layer is CC BY 4.0. Paper text belongs to its authors and publishers; it is linked,
-never redistributed. Quotes are short, for identification and verification.
-
-Definitions drawn from the literature are attributed to whoever formulated them. Definitions
-a person proposed carry `proposed_by` and `proposed_on` in `definitions.json`, and if you
-quote or reuse one, use those. Not "a user": a one-sentence definition is too short and too
-functional for copyright to attach, so the only thing that establishes ownership is
-priority — a dated public record bearing a name — and an anonymous record establishes
-nothing. Stripping the name off a definition when you pass it on is the specific harm those
-two fields exist to prevent.
-
-## Check your reading before you trust it
-
-`reference_scorer.py` at the site root is a short, dependency-free implementation that
-reproduces every published score from these files. Run
-
-    python reference_scorer.py
-
-and compare. It exists because an agent given only this URL reproduced the table but
-reported that the recipe never said to SKIP cases whose verdict character is `-`. Read
-naively, that single omission turns every number wrong: the circular control comes out
-0.608 instead of 0.983.
-
-## Two things here are NOT reproducible from these files, and we say so
-
-- `lo` / `hi` come from a paper-clustered bootstrap (papers resampled, not cases, because
-  cases from one paper are one author's usage). A case-level bootstrap will not match them.
-- Seven of the scored papers have `url: null` — the pre-2010 classics — and they contribute
-  98 of the 355 adjudicated cases. Their quotes were verified against stored text, but a
-  third party cannot re-check those from this site alone.
+Keep source quotations distinct from editorial summaries. Preserve the citation, proposed_by and proposed_on when available. The tag layer is CC BY 4.0. Paper text retains its original rights. The optional Princeton WordNet 3.0 layer has a separate [license](https://shir-openu.github.io/meta-tagging-platform-prototype/data/WORDNET_LICENSE.txt).

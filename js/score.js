@@ -21,12 +21,8 @@
    concepts somebody else already chose. A concept you cannot type is a concept the tool does
    not offer.
 
-   The registry now lives in data/concepts.json and the picker is a search over it. It holds
-   474 concepts: two with a scored definition board, and 472 that the main corpus discusses
-   but for which no board exists. Typing one of those 472 gets an honest answer - how many
-   papers we hold and what building a board would take - and typing something absent
-   altogether gets "we hold nothing on this", which is a real answer where an empty result
-   list is just a search that looks broken.
+   The picker merges data/concepts.json with the term table and uses the sense index to
+   filter inactive keys. Only entries marked ready have benchmark boards.
 
    Two fields still matter per concept and both come from the file:
    `dir`   where that concept's five files live, relative to data/. Art is at the root and
@@ -74,6 +70,17 @@ const S = {
 function conf() {
   return S.registry.find(c => c.id === S.concept)
       || { id: S.concept, dir: "", calib: "circular", state: "ready" };
+}
+
+// The original consciousness export uses a hyphen in the registry and an underscore
+// in both board files. Accept this one alias only when the stored control is present.
+function calibrationId() {
+  const { id, calib } = conf();
+  if (id === "consciousness" && calib === "label-copy" &&
+      !S.defs.some(d => d.id === calib) &&
+      S.defs.some(d => d.id === "label_copy" && d.is_control) &&
+      typeof S.verdicts.label_copy === "string") return "label_copy";
+  return calib;
 }
 function abbreviationEntry(c) {
   const termSlug = c && (c.slug || slugOf(c.en || c.id));
@@ -915,7 +922,7 @@ function renderPapers() {
       ? t("corpus.split").replace("{n}", nSel).replace("{k}", nSelScored)
                          .replace("{m}", nSel - nSelScored)
         + (nSelScored === 0 ? ` <b>${t("corpus.split.none")}</b>` : "")
-      : `<b>${t("unscored.h")}</b> — ${t("unscored.body").replace("{n}", (S.index && S.index.length) || all.length)}`;
+      : `<b>${t("unscored.h")}</b> — ${t("unscored.body").replace("{n}", all.length)}`;
     note.style.display = "";
   }
   box.querySelectorAll(".pt-paper input").forEach(inp => {
@@ -1053,7 +1060,8 @@ function renderBoard() {
     .filter(r => r.s.mcc !== null)
     .sort((a, b) => b.s.mcc - a.s.mcc);
 
-  const circ = rows.find(r => r.d.id === conf().calib);
+  const controlId = calibrationId();
+  const circ = rows.find(r => r.d.id === controlId);
   const warn = document.getElementById("calib");
   if (!circ) {
     warn.innerHTML = t("calib.missing");
@@ -1076,7 +1084,7 @@ function renderBoard() {
   // control rose to +0.725 and beat three published definitions - because a corpus that is
   // two-thirds positives rewards admitting everything. The first calibration said OK
   // throughout. This one says what is actually wrong.
-  const badControls = rows.filter(r => r.d.is_control && r.d.id !== conf().calib);
+  const badControls = rows.filter(r => r.d.is_control && r.d.id !== controlId);
   const litRows = rows.filter(r => r.d.provenance === "literature");
   const outranked = badControls
     .map(c => ({ c, beat: litRows.filter(l => l.s.mcc < c.s.mcc) }))
@@ -1613,15 +1621,10 @@ function renderConcepts() {
   S.hits = shown;
   if (S.sel == null || S.sel >= shown.length) S.sel = 0;
 
-  /* TWO PAPER COUNTS, NAMED SEPARATELY, because they used to share one word.
-     `papers` is how many papers USE the term; `papers_scored` is how many supplied an
-     adjudicated case. For consciousness those are 86 and 7, and the picker showed the
-     7 under the label "papers" - so a term looked SMALLER for having been scored.
-     Shir found it by typing the word: "IT TELLS ME WE HAVE ONLY 6 PAPERS MENTIONING
-     THE TERM. CANNOT BE." Both numbers are true and neither is the other. */
+  // Use of a term and contribution to an existing score have separate denominators.
   const counts = c => t("concept.counts")
     .replace("{p}", c.papers)
-    .replace("{s}", c.papers_scored != null ? c.papers_scored : c.papers)
+    .replace("{s}", c.papers_scored ?? "—")
     .replace("{c}", c.cases).replace("{d}", c.definitions);
 
   let html = "";
@@ -1660,7 +1663,7 @@ function renderConcepts() {
     }).join("");
     const hidden = rest.length - Math.max(0, shown.length - ready.length);
     if (hidden > 0) {
-      html += `<div class="ac-more">${t("concept.more").replace("{n}", hidden)}</div>`;
+      html += `<div class="ac-more">${t("concept.more").replace("{shown}", shown.length).replace("{n}", hidden)}</div>`;
     }
   }
   box.innerHTML = html;
@@ -3261,6 +3264,19 @@ function wire() {
 
 /* ---------- boot ---------- */
 
+// A board may include a source that contributes a definition but no cases.
+// Use the same paper records for the picker counts and the loaded board.
+const boardPapers = new Map();
+async function readBoardPapers(entry) {
+  if (boardPapers.has(entry.id)) return boardPapers.get(entry.id);
+  const papers = await getData((entry.dir || "") + "papers.json");
+  if (Array.isArray(papers)) {
+    boardPapers.set(entry.id, papers);
+    entry.papers_scored = papers.filter(p => p.n_scored > 0).length;
+  }
+  return papers;
+}
+
 /* Load one concept's files. Called at boot and again on every concept switch, so the two
    paths cannot drift - the bug where switching left one stale array behind is the kind that
    shows a real number computed from the wrong corpus, which is worse than showing nothing. */
@@ -3270,7 +3286,8 @@ async function loadConcept(fromURL) {
   const optionalData = rel => Object.prototype.hasOwnProperty.call(window.MTP_INLINE || {}, rel)
     ? getData(rel) : Promise.resolve(null);
   const [papers, cases, defs, verdicts, manifest, criteria] = await Promise.all([
-    ...["papers", "cases", "definitions", "verdicts", "manifest"]
+    readBoardPapers(conf()),
+    ...["cases", "definitions", "verdicts", "manifest"]
       .map(n => getData(prefix + n + ".json")),
     // criteria.json is an offer rather than measurement data, and only art has one. The
     // inline manifest is the build's file list, so consult it before fetching an optional
@@ -3292,6 +3309,7 @@ async function loadConcept(fromURL) {
     return false;
   }
   S.papers = papers; S.cases = cases; S.defs = defs; S.verdicts = verdicts;
+  S._scoredPapers = new Set(papers.filter(p => p.n_scored > 0).map(p => p.id));
   // Every criterion starts ticked, because the fourteen ARE the drafted set; the point is
   // that a user can untick any of them, not that they must assemble one from nothing.
   S.criteria = ((criteria && criteria.criteria) || []).map(c => ({ ...c, on: true }));
@@ -3347,6 +3365,7 @@ async function boot() {
   // registry was empty — the page would have shown "could not load" on every visit.
   const reg = await getData("concepts.json");
   S.registry = (reg && reg.concepts) || [];
+  await Promise.all(S.registry.filter(c => c.state === "ready").map(readBoardPapers));
 
   // ---- EVERY TAG IN THE PICKER, EACH WITH ITS OWN CORPUS -------------------------------
   // Shir, 2026-08-14: "I will want to see a list of ALL our tags in the term-to-define

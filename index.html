@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Meta-Tagging Platform</title>
-<meta name="description" content="A verbatim-grounded tag layer for academic literature. Build a corpus, test definitions, and check every score against the exact sentence it came from.">
+<meta name="description" content="A verbatim-grounded tag layer for academic literature. Build a corpus, test definitions, and inspect the source passages behind each score.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shir-openu.github.io/meta-tagging-platform-prototype/">
 <meta property="og:title" content="Meta-Tagging Platform">
-<meta property="og:description" content="A verbatim-grounded tag layer for academic literature. Build a corpus, test definitions, and check every score against the exact sentence it came from.">
+<meta property="og:description" content="A verbatim-grounded tag layer for academic literature. Build a corpus, test definitions, and inspect the source passages behind each score.">
 <meta property="og:site_name" content="Meta-Tagging Platform">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Meta-Tagging Platform">
-<meta name="twitter:description" content="A verbatim-grounded tag layer for academic literature. Build a corpus, test definitions, and check every score against the exact sentence it came from.">
+<meta name="twitter:description" content="A verbatim-grounded tag layer for academic literature. Build a corpus, test definitions, and inspect the source passages behind each score.">
 <link rel="alternate" hreflang="en" href="index.html">
 <link rel="alternate" hreflang="he" href="index-he.html">
 <link rel="stylesheet" href="css/shell.css?v=d24a675e">
@@ -91,8 +91,8 @@
         <button class="tog" data-why="w0" aria-expanded="false" aria-controls="w0" aria-label="why — Find the definition that fits a corpus">?</button>
         <button class="tog" data-why="n0" aria-expanded="false" aria-controls="n0" aria-label="notes — Find the definition that fits a corpus">&#8801;</button>
       </div>
-      <div class="why" id="w0">Choose which papers make up the corpus and see immediately which definition of the concept fits it best — and exactly which cases it fails on.</div>
-      <div class="notes" id="n0"><ul><li>Free choice of papers</li><li>Ranking updates instantly</li><li>Under every score, the case table and the quote</li></ul></div>
+      <div class="why" id="w0">Choose papers and compare definitions on the cases with recorded verdicts. Adding a paper without verdicts leaves the scores unchanged.</div>
+      <div class="notes" id="n0"><ul><li>Free choice of papers</li><li>Ranking updates instantly</li><li>Inspect errors and their source quotations</li></ul></div>
     </div>
 
     <div class="act live" style="--fam:#a35b00;--fam-lit:#e0a33c">
@@ -103,8 +103,8 @@
         <button class="tog" data-why="w5" aria-expanded="false" aria-controls="w5" aria-label="why — The method, and its limits">?</button>
         <button class="tog" data-why="n5" aria-expanded="false" aria-controls="n5" aria-label="notes — The method, and its limits">&#8801;</button>
       </div>
-      <div class="why" id="w5">Not an About page. What the tool does <b>not</b> know, and how to reproduce every number it shows.</div>
-      <div class="notes" id="n5"><ul><li>All data open to download</li><li>The limits are shown to everyone</li></ul></div>
+      <div class="why" id="w5">Not an About page. What the tool does <b>not</b> know, and how to reproduce the benchmark scores.</div>
+      <div class="notes" id="n5"><ul><li>Downloadable benchmark data</li><li>The limits are shown to everyone</li></ul></div>
     </div>
 
     <div class="act live" data-paid-card data-intake-card style="--fam:#8324c4;--fam-lit:#e71dca">
@@ -131,7 +131,7 @@
         <button class="tog" data-why="w7" aria-expanded="false" aria-controls="w7" aria-label="why — Score a definition">?</button>
         <button class="tog" data-why="n7" aria-expanded="false" aria-controls="n7" aria-label="notes — Score a definition">&#8801;</button>
       </div>
-      <div class="why" id="w7">Name a term this corpus does not yet define, and we build its board: the rival definitions, the adjudicated cases behind each one, an MCC table and the deliberately circular control that calibrates it.</div>
+      <div class="why" id="w7">Name a term this corpus does not yet define, and we build its board: the rival definitions, the adjudicated cases behind each one, an MCC table and a control chosen for that concept.</div>
       <div class="notes" id="n7"><ul><li>For terms with no board yet — the existing boards are free</li><li>Every case carries the exact sentence it was read from</li><li class="price-note"><span data-price-for="score_def">$2.50</span>; nothing is charged before the term is accepted</li></ul></div>
     </div>
 
@@ -197,29 +197,25 @@
   <form method="dialog" class="about-x"><button aria-label="close">&times;</button></form>
 
   <h2>What this is</h2>
-  <p>A tag layer for academic literature. Every tag carries the exact sentence from the
-     paper it was read from, so any claim it makes can be checked against the source.</p>
+  <p>A tag layer for academic literature. Each tag links a reading of a paper to the original passage. The platform displays the passage where rights permit.</p>
 
   <h2>What makes it different</h2>
-  <p>Definitions are not asserted, they are <b>scored</b>. Rival definitions of a concept
-     are ranked against adjudicated cases, and a deliberately circular definition is kept
-     in the table as a control: if it wins, the ranking has measured nothing.</p>
+  <p>We <b>score</b> rival definitions against cases drawn from the papers you choose.
+     Each board has a calibration control. Its score should be close to +1.
+     If calibration fails, the ranking cannot be interpreted.</p>
 
   <h2>What is not finished</h2>
-  <p>Three concepts have a scored board. The corpus holds far more terms that are defined
-     more than one way, and those are shown without a score. Planned next: the negative
-     space &mdash; terms the literature should have coined and did not.</p>
+  <p>Three concepts have scored boards — art, game and consciousness.
+     Other terms can be explored without a benchmark score. We also plan to study
+     the negative space &mdash; terms the literature should have coined and did not.</p>
 
   <h2>The data is open</h2>
-  <p>Every number here is reproducible from
-     <a href="https://github.com/shir-openu/meta-tagging-platform-prototype/tree/main/data">the data files</a>;
-     <a href="https://github.com/shir-openu/meta-tagging-platform-prototype/blob/main/reference_scorer.py">reference_scorer.py</a>
-     recomputes the scores from them. Also
-     <a href="https://github.com/shir-openu/meta-tagging-platform-prototype/blob/main/README.md">README</a>,
-     <a href="llms.txt">llms.txt</a> and
+  <p>The <a href="https://github.com/shir-openu/meta-tagging-platform-prototype/tree/main/data">data files</a> contain the cases and verdicts.
+     Running <a href="https://github.com/shir-openu/meta-tagging-platform-prototype/blob/main/reference_scorer.py">reference_scorer.py</a> checks the art board.
+     The <a href="https://github.com/shir-openu/meta-tagging-platform-prototype/blob/main/README.md">README</a> explains how to check all three boards.
+     See also <a href="llms.txt">llms.txt</a> and
      <a href="https://shir-openu.github.io/">other projects</a>.</p>
-  <p class="about-rights">The tag layer is CC BY 4.0. Paper text belongs to its authors and
-     is linked, never reproduced.</p>
+  <p class="about-rights">The tag layer is CC BY 4.0. Authors and publishers retain their rights to the source texts.</p>
 </dialog>
 
 <!-- data/inline.js is NOT loaded here. It is 3.78 MB (1.22 MB gzipped) and it was
