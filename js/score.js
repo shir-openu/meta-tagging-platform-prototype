@@ -986,6 +986,42 @@ function renderState(judged, undecided) {
     `<span class="ltr">base rate ${base.toFixed(3)} · abstention α ${alpha.toFixed(3)}</span>`;
 }
 
+/* A CASE WHOSE QUOTATION IS NOT PUBLISHED. 2026-12-28.
+
+   The quotations of the seven papers that are not open access were taken out of cases.json for
+   reasons of copyright, as they were taken out of the deposited dataset at version 1.1. On those
+   116 of 702 rows `quote` is an empty string and `page` carries the page of the journal instead.
+
+   Three places print a quote, and all three wrapped it in quotation marks written into the
+   template - so an empty quote came out as a bare pair of marks, `""`. That reads as missing
+   data rather than as a decision, and it throws away the one thing the row can still say about
+   where the passage is. The row itself is unchanged and is still evidence: the thing, the paper,
+   the label, the reason and the case number are all there.
+
+   THE NOTE FOLLOWS THE INTERFACE LANGUAGE AND THE QUOTE STILL DOES NOT. A quote is the paper's
+   own sentence and is never translated; this sentence is OURS, about our own decision, so it is
+   written in the language the reader is reading. The page number is isolated in its own LTR run
+   for the reason this file gives about the confidence interval whose bounds once printed the
+   wrong way round: a bare number inside a Hebrew run is dragged about by the neutrals beside it. */
+function caseQuoteHTML(c, cls) {
+  const q = String((c && c.quote) || "");
+  if (q.trim()) {
+    return cls === "jquote"
+      ? `<div class="jquote">&ldquo;${esc(q)}&rdquo;</div>`
+      : `<div class="q" dir="ltr">"${esc(q)}"</div>`;
+  }
+  const he = LANG === "he";
+  const page = String((c && c.page) || "");
+  const why = he ? "הציטוט אינו מתפרסם כאן מטעמי זכויות יוצרים"
+                 : "The quotation is not published here, for reasons of copyright";
+  const where = page
+    ? (he ? " — הקטע נמצא בעמוד " : " — the passage is on page ")
+      + `<span class="num" dir="ltr">${esc(page)}</span>`
+      + (he ? " של המאמר." : " of the paper.")
+    : ".";
+  return `<div class="${cls} q-withheld"${he ? "" : ' dir="ltr"'}>${esc(why)}${where}</div>`;
+}
+
 function caseRow(r) {
   const c = S.cases[r.i];
   const lab = t("case." + r.kind);
@@ -995,7 +1031,7 @@ function caseRow(r) {
   return `<div class="pt-case">
     <span class="th">${esc(name)}</span>
     <span class="vd ${r.kind}">${lab}</span>
-    <div class="q" dir="ltr">"${esc(c.quote)}"</div>
+    ${caseQuoteHTML(c, "q")}
     <div class="src">${t("case.paper")}: ${esc(c.paper)} · ${t("case.case")} #${r.i}</div>
   </div>`;
 }
@@ -2553,7 +2589,7 @@ function featureCaseRow(row) {
   return `<div class="pt-case feature-case"><span class="th">${esc(
       LANG === "he" ? (c.thing_he || c.thing) : (c.thing || c.thing_he))}</span>` +
     `<span class="feature-v ${escAttr(verdict)}">${esc(label)}</span>` +
-    `<div class="q" dir="ltr">"${esc(c.quote)}"</div>` +
+    caseQuoteHTML(c, "q") +
     `<div class="src">${esc(t("case.paper"))}: ${esc(c.paper)} · ${esc(t("case.case"))} #${row.case_index}</div></div>`;
 }
 
@@ -2727,7 +2763,7 @@ function renderJudge() {
       <div class="jcard">
         <div class="jcount"><span class="num">${done + 1}</span> / <span class="num">${q.length}</span></div>
         <div class="jthing">${esc(c.thing)}</div>
-        <div class="jquote">&ldquo;${esc(c.quote)}&rdquo;</div>
+        ${caseQuoteHTML(c, "jquote")}
         <div class="jpaper">${esc(c.paper)}</div>
         <div class="pt-tools">
           <button class="pt-btn jyes" data-v="1">${he ? "כן — נכנס להגדרה שלי" : "yes — my definition admits it"}</button>
